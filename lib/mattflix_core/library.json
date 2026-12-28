@@ -1,0 +1,8 @@
+{
+  "name": "mattflix_core",
+  "version": "0.1.0",
+  "description": "Platform-independent MattFlix Remote logic: version, remote actions, and key mapping.",
+  "keywords": ["mattflix", "remote", "keymap"],
+  "frameworks": "*",
+  "platforms": "*"
+}

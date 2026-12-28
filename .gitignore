@@ -1,0 +1,39 @@
+# PlatformIO build output and caches
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+
+# IDE / editor
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+
+# Python helpers
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets and private configuration (never commit)
+.env
+.env.*
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+wifi.json
+server.json
+signing/
+
+# Local firmware backups (keep outside Git)
+backups/
+*.backup.bin
+cardputer-adv-backup-*.bin
+
+# Temporary files
+*.log
+*.tmp
+*.bak

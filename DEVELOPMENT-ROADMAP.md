@@ -88,11 +88,14 @@ Limits of M0: no physical backup was taken (no Cardputer on USB), nothing was fl
 
 ## Milestone 7 — Validation and release
 
-- [ ] Reproducible release builds
-- [ ] Installable firmware binary, merged image or documented flashing offsets
-- [ ] SHA-256 checksum, version number, release notes, hardware compatibility statement
-- [ ] Backup and recovery instructions
-- [ ] Launcher installation instructions where supported
+- [x] Versioned application-only firmware binary for 0.2.0 in `releases/v0.2.0/` (2026-12-28)
+- [x] SHA-256 checksum file `releases/v0.2.0/SHA256SUMS`
+- [x] Bluetooth pairing instructions and physical hardware acceptance checklist (`INSTALL.md`)
+- [x] Safe-installation notes for the existing Cardputer ADV Flipper/Bruce dual-boot firmware (`INSTALL.md`)
+- [ ] Reproducible release builds (pinned toolchain confirmed; full reproducibility not verified)
+- [ ] Release notes and hardware compatibility statement finalized after hardware acceptance
+- [ ] Backup and recovery instructions verified on hardware
+- [ ] Launcher installation instructions where supported (launcher not yet identified)
 - [ ] USB flashing instructions, Kali Bluetooth pairing instructions, complete key map, troubleshooting guide
 - [ ] Validate: compilation, BLE HID reports, numeric channel entry, key release, pairing and reconnect, sleep and wake, battery reporting, display bounds, network recovery, auth and credential handling, malformed backend responses, offline operation
 - [ ] Clearly separate software tests from physical hardware acceptance
@@ -103,4 +106,4 @@ The main MattFlix application repository owns the backend companion API and the 
 
 ## Working order
 
-M1 and M2 firmware logic are implemented and compile. Next is M3, then M4, M5, M6, M7, with physical hardware acceptance for M1/M2 first when a Cardputer is available. The main MattFlix application track runs separately in its own repository once access is available. Commit each completed milestone separately. Push only the development branch until release approval. Never flash without approval and a backup.
+M1 and M2 firmware logic are implemented and compile. `develop` is pushed to origin. A versioned 0.2.0 binary, checksum, pairing instructions, and hardware acceptance checklist are prepared in `releases/v0.2.0/` and `INSTALL.md`. Next is physical hardware acceptance for M1/M2 (waiting for user approval), then M3, M4, M5, M6, M7. The Cardputer ADV Flipper/Bruce dual-boot uses both application slots, so a third firmware needs explicit approval to replace a slot; do not change the partition table or SD card. The main MattFlix application track runs separately in its own repository once access is available. Commit each completed milestone separately. Push only the development branch until release approval. Never flash without approval and a backup.

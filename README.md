@@ -19,7 +19,7 @@ Repository: <https://github.com/Mattjhagen/MattFlix-Remote>
 | 6 | Advanced features | Not started |
 | 7 | Validation and release | Not started |
 
-Firmware 0.2.0 builds for the Cardputer ADV. It initializes the board, acts as a Bluetooth LE HID remote, maps the physical keyboard, shows the Midnight interface, pairs and reconnects, and reports battery status. **No firmware has been flashed to a device.** All hardware behavior is unverified.
+Firmware 0.2.0 builds for the Cardputer ADV. It initializes the board, acts as a Bluetooth LE HID remote, maps the physical keyboard, shows the Midnight interface, pairs and reconnects, and reports battery status. **No firmware has been flashed to a device.** All hardware behavior is unverified. Release files are in `releases/v0.2.0/`; install, pairing, dual-boot safety, and acceptance steps are in [INSTALL.md](INSTALL.md).
 
 ## What the firmware does now
 
@@ -97,7 +97,9 @@ HARDWARE.md                 Verified hardware facts, pin map, backup procedure
 PROTOCOL.md                 Draft MattFlix companion remote protocol (v1) and BLE HID profile
 MATTFLIX-APP-CONTRACT.md    Separate contract for the main MattFlix application
 DEVELOPMENT-ROADMAP.md      Milestones and status
+INSTALL.md                  Release file, pairing, dual-boot safety, hardware acceptance checklist
 CHATGPT-HANDOFF-LATEST.md   Current handoff state
+releases/v0.2.0/            Versioned firmware binary and SHA-256 checksum
 AGENTS.md                   Rules for contributors and coding agents
 lib/mattflix_core/          Platform-independent logic and host tests support
 src/                        Firmware adapters and entry point
@@ -135,6 +137,7 @@ The main MattFlix application is a separate repository. Work there includes the 
 
 ## Documents
 
+- [INSTALL.md](INSTALL.md) — release file and checksum, Bluetooth pairing, safe install beside Flipper/Bruce dual-boot, hardware acceptance checklist
 - [HARDWARE.md](HARDWARE.md) — verified Cardputer ADV facts, pin map, constraints, backup procedure
 - [PROTOCOL.md](PROTOCOL.md) — draft versioned network protocol, pairing, endpoints, error model, BLE HID profile
 - [MATTFLIX-APP-CONTRACT.md](MATTFLIX-APP-CONTRACT.md) — separate contract for the main MattFlix application

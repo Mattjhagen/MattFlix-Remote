@@ -1,8 +1,8 @@
 # MattFlix Remote — Handoff (latest)
 
 Last updated: 2026-12-28
-Current milestone: **Milestones 1 and 2 implemented in firmware 0.2.0** (software only; not hardware-tested). Next: physical hardware acceptance, then Milestone 3.
-Git: Milestone 0 commit on `main` and `develop`; Milestone 1 and 2 work is committed on `develop` (see `git log`). Nothing pushed. **No firmware was flashed.**
+Current milestone: **Milestones 1 and 2 implemented in firmware 0.2.0** (software only; not hardware-tested). Next: physical hardware acceptance (waiting for user approval), then Milestone 3.
+Git: `develop` is pushed to `origin/develop` (Milestones 1-2 at `b912033`, scope correction at `382ff85`, Milestone 0 at `cadc5af`). `main` is still at `cadc5af`. Release files for 0.2.0 are in `releases/v0.2.0/`. **No firmware was flashed.**
 
 ## Scope correction (2026-12-28)
 
@@ -22,16 +22,34 @@ Git: Milestone 0 commit on `main` and `develop`; Milestone 1 and 2 work is commi
 - Controls: Fn+B pairing window, Fn+M Remote/Keyboard mode, Fn+F forget host. Backspace is Back because the ADV keyboard has no Esc key.
 - Keyboard mode forwards printable ASCII, Enter, Backspace, and Space (with Shift). It does not forward Ctrl, Alt, Tab, arrow keys, or Fn combinations.
 
-## Checks
+## Checks (2026-12-28, after `develop` push)
 
 - `pio run -e cardputer-adv` — **SUCCESS**. RAM 40,224 of 327,680 bytes (12.3%). Flash 1,328,051 of 3,342,336 bytes (39.7%). Firmware binary: `.pio/build/cardputer-adv/firmware.bin` (1,376,736 bytes, SHA-256 `974b9afb36d9ff9a753d035b407965d73359fd6396bfb1790a8e33451bbaa3a9`).
 - `pio test -e native` — **PASSED**, 15 of 15 tests in `test/test_core/test_main.cpp`: identity, key map, actions and labels, ASCII/HID usage, action/HID output, repeatable actions, battery fallback, input debounce/release/bounce/multi-key/reset.
+- `lib/mattflix_core/library.json` version aligned to `0.2.0`; rebuild gave the same binary SHA-256.
+- `git push -u origin develop` — **OK**; `origin/develop` is at `b912033`.
 - **No hardware checks were possible**: no Cardputer was connected. Display, keyboard, BLE advertising/pairing/reconnect, battery reading, dim/wake, and HID reports were not tested on a device.
 - **No backup was taken and nothing was flashed.**
 
+## Release 0.2.0
+
+- `releases/v0.2.0/mattflix-remote-v0.2.0-cardputer-adv.bin` — application-only image, 1,376,736 bytes, SHA-256 `974b9afb36d9ff9a753d035b407965d73359fd6396bfb1790a8e33451bbaa3a9`.
+- `releases/v0.2.0/SHA256SUMS` — checksum file.
+- `INSTALL.md` — release file, Bluetooth pairing instructions for Kali/BlueZ, safe-install notes for Flipper/Bruce dual-boot, and the physical hardware acceptance checklist.
+- The image has **no bootloader, partition table, or NVS**. This project's default table (`app0` 0x10000, `app1` 0x340000, `spiffs` 0x670000) differs from the dual-boot table. Never flash `bootloader.bin`, `partitions.bin`, or a merged image to the user's device.
+
+## Safe installation beside the existing Flipper/Bruce dual-boot (investigation only)
+
+- The Cardputer ADV Flipper/Bruce dual-boot image (for example `04HM4N/flipper-bruce-dualboot-cardputerADV`) uses a custom 8 MB partition table with DIO flash mode: `ota_0` near `0x20000` (about 3.0 MB, Flipper) and `ota_1` near `0x320000`–`0x350000` (about 3.9–4.4 MB, Bruce), plus storage/SPIFFS near `0x710000`–`0x7b0000`. Exact offsets vary; read them from the device backup.
+- Both application slots are in use. MattFlix Remote (1.31 MB) fits in either slot, but a third firmware cannot be added without changing the partition table. Changing the partition table is not allowed.
+- M5Launcher-style tools rewrite the partition table and keep only one OTA slot; they would remove the dual-boot layout. Not an option under current rules.
+- Safe choice now: **do not flash**; keep Flipper and Bruce untouched. With explicit approval and a verified 8 MB backup, the only in-place option is to replace one slot (for example Bruce) at the slot offset read from the backup, using `--flash_mode keep`, never `--erase-all`, and to restore that slot region from the backup to roll back.
+- NVS is shared with the other firmwares (Bluetooth bonds and settings). Back up the full chip first.
+- The exact launcher and partition table on the user's Cardputer are not known yet. Read the partition table from the backup before any write.
+
 ## Hardware still to verify when a Cardputer is connected
 
-- Back up the full 8 MB flash and microSD first (procedure in HARDWARE.md), outside Git.
+- Full checklist is in `INSTALL.md`. Back up the full 8 MB flash and microSD first (procedure in HARDWARE.md), outside Git. Wait for explicit approval before any write.
 - Serial log shows board as `Cardputer ADV` and `ble=ready`, `display=240x135`.
 - Display layout on the 240 x 135 screen (fonts, no clipped text) and rotation.
 - All mapped keys in Remote mode over BlueZ; single press gives one key, release follows; held channel/volume repeats.
@@ -48,8 +66,8 @@ Git: Milestone 0 commit on `main` and `develop`; Milestone 1 and 2 work is commi
 
 ## Next steps
 
-1. Connect the Cardputer on USB. Ask the user for approval, identify the launcher and upload method, then back up flash and microSD before any flash.
-2. Flash only with explicit approval and run the hardware checklist above. Fix any display or BLE issues found.
+1. Wait for the user's explicit approval for physical hardware testing. Ask which dual-boot package/launcher is installed on the Cardputer.
+2. After approval: back up the full 8 MB flash and microSD outside Git, decode the partition table from the backup, then choose the slot plan (keep Flipper/Bruce untouched, or replace one slot). Flash only with explicit approval and run the checklist in `INSTALL.md`. Fix any display or BLE issues found.
 3. Confirm key mappings against the MattFlix shortcuts and decide whether boot-protocol HID reports are needed.
 4. Start Milestone 3: companion API client, secure NVS storage, offline fallback, mock fixtures (PROTOCOL.md). Backend work belongs in the main MattFlix repository (see MATTFLIX-APP-CONTRACT.md).
 5. The main MattFlix application input wizard and generic remote work remain not started and need that repository and approval.

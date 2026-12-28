@@ -17,10 +17,10 @@ Applies to firmware **0.2.0** for the **M5Stack Cardputer ADV**.
 | Build command | `pio run -e cardputer-adv` |
 | Build target | Platform `espressif32@8.0.0`, board `esp32-s3-devkitc-1`, 8 MB flash, no PSRAM |
 
-Check the file before use:
+Check the file before use (run from the release folder; `SHA256SUMS` uses the file name only):
 
 ```sh
-shasum -a 256 -c releases/v0.2.0/SHA256SUMS
+(cd releases/v0.2.0 && shasum -a 256 -c SHA256SUMS)
 ```
 
 The `.bin` is an **application-only** image. It has no bootloader, no partition table, no NVS data, and no SD-card content. Flash it only to an existing application (OTA) slot. Do not treat it as a full-chip image.
@@ -37,9 +37,11 @@ The common Cardputer ADV Flipper/Bruce dual-boot build (for example `04HM4N/flip
 
 Exact offsets differ between builds. Read the table from your own backup. Do not trust example offsets.
 
+Read-only verification of the installed image and upstream source is in [DUALBOOT-INVESTIGATION.md](DUALBOOT-INVESTIGATION.md). The local merged image is byte-identical to upstream. The verified table has `ota_0` 0x20000 / 3.000 MB (Flipper uses 2,856 MB, free 151,200 bytes), `ota_1` 0x320000 / 3.938 MB (Bruce uses 3.914 MB, free 24,736 bytes), `spiffs` 0x710000 / 0.750 MB, `storage` 0x7d0000 / 0.188 MB. There is no launcher: the stock bootloader picks `ota_0` or `ota_1` from `otadata`.
+
 ### Result of the investigation
 
-- **Both application slots are in use.** The dual-boot table has no free application slot. MattFlix Remote (1.31 MB) would fit in either slot, but it cannot be added as a third firmware without a new partition table.
+- **Both application slots are in use.** The dual-boot table has no free application slot. MattFlix Remote (1.31 MB) cannot be added as a third firmware. It also does not fit next to Bruce (24,736 bytes free) or next to Flipper (151,200 bytes free). Flipper, Bruce, and MattFlix together need 8.083 MB; the two slots hold 6.938 MB.
 - **Changing the partition table is not allowed** under the current rules. Tools such as M5Launcher rewrite the partition table; that would destroy the Flipper/Bruce dual-boot. M5Launcher also keeps only one OTA slot, so it would not give true coexistence.
 - **This project's default partition table is different** (`app0` at `0x10000`, `app1` at `0x340000`, `spiffs` at `0x670000`). Never flash `bootloader.bin`, `partitions.bin`, or a merged image from this project to the device.
 - **NVS is shared.** Bluetooth bonds and the other firmwares' settings live in the `nvs` partition. Back up the full chip first.
@@ -49,6 +51,10 @@ Exact offsets differ between builds. Read the table from your own backup. Do not
 1. **Keep Flipper and Bruce untouched.** Do not flash MattFlix Remote to this device now. Use another Cardputer ADV for testing. This is the only option that does not overwrite existing firmware or change the partition table.
 2. **Replace one slot (for example Bruce) while keeping Flipper and the partition table.** This overwrites Bruce in that slot. Only do it with explicit approval, a verified full 8 MB backup, and the slot offset read from that backup. To return, restore the slot region from the backup and switch the boot slot as the dual-boot image expects.
 3. **Reinstall a launcher or new partition table.** Not allowed now. It changes the partition table and removes the dual-boot layout.
+
+### Status of the device check
+
+On 2026-12-28 no serial port was present (`/dev/cu.usbmodem1101` did not exist). The full 8 MB backup and the device partition-table comparison have **not** been done. Connect the Cardputer in download mode to continue.
 
 ### Procedure before any write (not done yet)
 

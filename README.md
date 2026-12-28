@@ -98,6 +98,7 @@ PROTOCOL.md                 Draft MattFlix companion remote protocol (v1) and BL
 MATTFLIX-APP-CONTRACT.md    Separate contract for the main MattFlix application
 DEVELOPMENT-ROADMAP.md      Milestones and status
 INSTALL.md                  Release file, pairing, dual-boot safety, hardware acceptance checklist
+DUALBOOT-INVESTIGATION.md   Verified Flipper/Bruce dual-boot layout, space proof, integration options
 CHATGPT-HANDOFF-LATEST.md   Current handoff state
 releases/v0.2.0/            Versioned firmware binary and SHA-256 checksum
 AGENTS.md                   Rules for contributors and coding agents
@@ -138,6 +139,7 @@ The main MattFlix application is a separate repository. Work there includes the 
 ## Documents
 
 - [INSTALL.md](INSTALL.md) — release file and checksum, Bluetooth pairing, safe install beside Flipper/Bruce dual-boot, hardware acceptance checklist
+- [DUALBOOT-INVESTIGATION.md](DUALBOOT-INVESTIGATION.md) — verified dual-boot image layout, upstream switch mechanism, space limits, safe integration options and recovery plan
 - [HARDWARE.md](HARDWARE.md) — verified Cardputer ADV facts, pin map, constraints, backup procedure
 - [PROTOCOL.md](PROTOCOL.md) — draft versioned network protocol, pairing, endpoints, error model, BLE HID profile
 - [MATTFLIX-APP-CONTRACT.md](MATTFLIX-APP-CONTRACT.md) — separate contract for the main MattFlix application

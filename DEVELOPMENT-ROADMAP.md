@@ -2,13 +2,13 @@
 
 Status key: `[x]` done, `[ ]` not started, `[~]` in progress.
 
-This roadmap covers firmware in this repository. MattFlix platform (backend and client) work belongs to the main MattFlix repository and is tracked in INTEGRATION-HANDOFF.md and the parallel track at the end.
+This roadmap covers firmware in this repository only. The main MattFlix application (backend API, Settings remote wizard, Linux input handling) is a separate repository. Its contract and preserved handoff are in MATTFLIX-APP-CONTRACT.md and are out of scope here.
 
 ## Milestone 0 — Project initialization (complete, 2026-12-28)
 
 - [x] Inspect workstation and repository (PlatformIO, ESP32-S3 toolchains, USB serial, Git state)
 - [x] Verify Cardputer ADV hardware facts from official M5Stack documentation (HARDWARE.md)
-- [x] Create README.md, AGENTS.md, DEVELOPMENT-ROADMAP.md, CHATGPT-HANDOFF-LATEST.md, HARDWARE.md, PROTOCOL.md, INTEGRATION-HANDOFF.md, .gitignore, platformio.ini
+- [x] Create README.md, AGENTS.md, DEVELOPMENT-ROADMAP.md, CHATGPT-HANDOFF-LATEST.md, HARDWARE.md, PROTOCOL.md, MATTFLIX-APP-CONTRACT.md, .gitignore, platformio.ini
 - [x] Create source and test directories (`src/`, `test/test_core/`)
 - [x] Pin the platform and libraries
 - [x] Compile for Cardputer ADV and run host unit tests
@@ -17,27 +17,34 @@ This roadmap covers firmware in this repository. MattFlix platform (backend and 
 
 Limits of M0: no physical backup was taken (no Cardputer on USB), nothing was flashed, and the existing launcher was not inspected.
 
-## Milestone 1 — Bluetooth HID remote
+## Milestone 1 — Bluetooth HID remote (firmware implemented 2026-12-28; hardware acceptance pending)
 
-- [ ] BLE HOGP device on NimBLE-Arduino, advertised as **MattFlix Remote**
-- [ ] HID report map: boot keyboard (standard key reports) and consumer media-control reports
-- [ ] LE Secure Connections pairing and bonding; explicit pairing mode with timeout
-- [ ] Automatic reconnect to the bonded host; forget paired host
-- [ ] Connection status callbacks; low-power behaviour
-- [ ] Clean key release on every path (release, debounce timeout, disconnect, pairing loss)
-- [ ] Configurable key repeat and debounce
-- [ ] Remote-control mode and normal keyboard mode
-- [ ] Manual physical key presses only; no keystroke injection
-- [ ] Default key mapping from `lib/mattflix_core/src/keymap.cpp`, confirmed against MattFlix shortcuts
-- [ ] Acceptance on Kali Linux with BlueZ as a standard input device, no custom kernel driver
+- [x] Hardware initialization for Cardputer ADV through M5Cardputer/M5Unified; unused IMU, microphone, and speaker disabled
+- [x] BLE HOGP device on NimBLE-Arduino, advertised as **MattFlix Remote**
+- [x] HID report map: keyboard report (report ID 1) and consumer media-control report (report ID 2); boot keyboard characteristics present
+- [x] LE Secure Connections pairing and bonding (Just Works); explicit pairing mode with 120 s timeout and auto-start on first boot with no bonds
+- [x] Automatic reconnect to the bonded host (whitelist advertising); forget paired host (Fn+F)
+- [x] Connection status state machine; advertising stops when connected or idle
+- [x] Clean key release on every path (tap release timer, disconnect, mode switch, pairing, forget)
+- [x] Configurable key repeat and debounce (host-tested `InputEngine`)
+- [x] Remote-control mode and normal keyboard mode (Fn+M)
+- [x] Manual physical key presses only; no keystroke injection
+- [x] Default key mapping in `lib/mattflix_core/src/keymap.cpp`; Backspace alias for Back; HID output mapping in `lib/mattflix_core/src/hid.cpp`
+- [ ] Confirm all mappings against the real MattFlix shortcuts before release
+- [ ] Verify boot-protocol HID mode if a host requests it
+- [ ] Acceptance on Kali Linux with BlueZ as a standard input device, no custom kernel driver (physical hardware required)
 
-## Milestone 2 — Midnight user interface
+## Milestone 2 — Midnight user interface, battery, and power management (firmware implemented 2026-12-28; hardware acceptance pending)
 
-- [ ] Main screen: MattFlix logo, Bluetooth status, Wi-Fi status, battery percentage, mode, selected channel, channel name, current program, playback progress, Live / time-shifted / on-demand state
-- [ ] Show unavailable data honestly in Bluetooth-only mode (no invented titles or progress)
+- [x] Main screen: MattFlix Remote branding, Bluetooth status, battery percentage, mode, last action (Bluetooth-only state)
+- [x] Pairing screen with countdown, reconnect, securing, not-paired, and keyboard-mode states
+- [x] Show unavailable data honestly in Bluetooth-only mode (no invented titles, channels, or progress)
+- [x] Battery status: percentage from M5Unified, fallback voltage estimate, charging state, low-battery colors, HID battery service updates
+- [x] Power management: screen timeout (dim after 30 s, off after 90 s), brightness, wake on key press (wake key consumed), pairing keeps the screen awake
+- [x] No continuous screen redraws or high-frequency polling (redraw on model change; battery poll every 10 s)
+- [ ] Channel name, current program, playback progress, Live / time-shifted / on-demand state (needs Milestone 3 backend data)
 - [ ] Menus: Remote Control, Program Guide, Now Playing, Play On, Favorites, Search, Universal Remote, Settings, System Status
-- [ ] Power management: screen timeout, brightness, dim mode, wake on key press where supported, automatic power saving, battery warnings
-- [ ] No continuous screen redraws or high-frequency polling
+- [ ] Optional deep sleep policy (BLE HID connection must stay alive while in use; screen-off is the current power saving)
 
 ## Milestone 3 — Smart Remote network integration
 
@@ -47,7 +54,7 @@ Limits of M0: no physical backup was taken (no Cardputer on USB), nothing was fl
 - [ ] Offline Bluetooth fallback
 - [ ] Mock API fixtures and integration tests before a live backend is required
 - [ ] Never commit credentials, home-network details, Tailscale addresses, or private media data
-- [ ] Exact backend changes documented in INTEGRATION-HANDOFF.md (no changes to the MattFlix repository from here)
+- [ ] Exact backend changes documented in PROTOCOL.md and MATTFLIX-APP-CONTRACT.md (no changes to the MattFlix repository from here)
 
 ## Milestone 4 — Television destination control
 
@@ -90,19 +97,10 @@ Limits of M0: no physical backup was taken (no Cardputer on USB), nothing was fl
 - [ ] Validate: compilation, BLE HID reports, numeric channel entry, key release, pairing and reconnect, sleep and wake, battery reporting, display bounds, network recovery, auth and credential handling, malformed backend responses, offline operation
 - [ ] Clearly separate software tests from physical hardware acceptance
 
-## Parallel track — MattFlix platform generic TV remote support (requested 2026-12-28)
+## Out of scope — main MattFlix application
 
-This belongs to the main MattFlix repository, not this firmware repository. The MattFlix repository was not on the development workstation, so it is **not started**. Specification: INTEGRATION-HANDOFF.md, section B.
-
-- [ ] Linux EV_KEY and standard keyboard event input with device identity (evdev)
-- [ ] Support Logitech Spotlight (preserve existing implementation), G60S Pro, MattFlix Remote, generic keyboards and numeric keypads
-- [ ] No hardcoded G60S Pro device IDs or button mappings; evtest-based discovery and calibration when the hardware arrives
-- [ ] Settings remote configuration wizard: discover devices, test buttons, assign actions, save per-device mappings, reset to defaults, connection status, multiple simultaneous remotes, duplicate-event prevention
-- [ ] Actions: direct numeric channel tuning, channel up/down, last channel, guide, home, back, select, play/pause, rewind/fast-forward, volume and mute, Start Over, Go Live, Favorites, Cast, Search, Exit
-- [ ] Do not exclusively grab ordinary keyboards or mice; isolate only explicitly configured remote devices when required
-- [ ] Regression tests
-- [ ] Update the MattFlix Help channel, development roadmap, and handoff
+The main MattFlix application repository owns the backend companion API and the generic television remote / Bluetooth HID controller support (Settings wizard, Linux `EV_KEY` handling, Spotlight preservation, G60S Pro discovery when hardware arrives, grab policy, regression tests, Help channel updates). That work was requested on 2026-12-28 and is not implemented here. It is documented separately in MATTFLIX-APP-CONTRACT.md.
 
 ## Working order
 
-M1, then M2, then M3, M4, M5, M6, M7. The MattFlix platform track can run in parallel in its own repository once access is available. Commit each completed milestone separately. Push only the development branch until release approval.
+M1 and M2 firmware logic are implemented and compile. Next is M3, then M4, M5, M6, M7, with physical hardware acceptance for M1/M2 first when a Cardputer is available. The main MattFlix application track runs separately in its own repository once access is available. Commit each completed milestone separately. Push only the development branch until release approval. Never flash without approval and a backup.

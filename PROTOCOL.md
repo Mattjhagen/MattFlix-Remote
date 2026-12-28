@@ -2,7 +2,7 @@
 
 Status: **draft for Milestone 3**. Not implemented on either side yet.
 
-This document defines the versioned protocol between the MattFlix Remote firmware and a MattFlix companion API on the Kali workstation. The main MattFlix repository is not modified by this project; required backend work is listed in INTEGRATION-HANDOFF.md.
+This document defines the versioned protocol between the MattFlix Remote firmware and a MattFlix companion API on the Kali workstation. The main MattFlix repository is not modified by this project; required backend work is listed in MATTFLIX-APP-CONTRACT.md section 2.
 
 ## 1. Goals
 
@@ -98,7 +98,7 @@ All endpoints are under `/api/remote/v1` unless noted. All except `/pair` requir
   "device": {
     "name": "MattFlix Remote",
     "hardware": "M5Stack Cardputer ADV",
-    "firmware": "0.1.0-m0"
+    "firmware": "0.2.0"
   }
 }
 ```
@@ -241,44 +241,51 @@ The firmware must handle malformed JSON, non-JSON responses, HTTP 5xx, timeouts,
 - **Recovery:** on reconnect, fetch `/device/me` then `/now-playing`; resume from backend state, not from optimistic local state.
 - **Low power:** no network polling when idle, dimmed, or off.
 
-## 8. BLE HID profile (Milestone 1)
+## 8. BLE HID profile (implemented in firmware 0.2.0; not hardware-tested)
 
-This is standard Bluetooth HID over GATT, separate from the HTTP protocol.
+This is standard Bluetooth HID over GATT, separate from the HTTP protocol. The full host-side contract is in MATTFLIX-APP-CONTRACT.md section 1.
 
 - Advertised device name: **MattFlix Remote**.
 - Appearance: keyboard (0x03C1).
-- Services: Generic Access, Device Information (0x180A), Battery (0x180F), HID (0x1812) with HID Information, Report Map, HID Control Point, Protocol Mode, and Report characteristics with Report Reference descriptors.
-- Report Map: boot keyboard input report (modifiers, reserved, 6 key codes), keyboard output report (LED state), and a consumer control input report using standard usages: Play/Pause, Stop, Next Track, Previous Track, Volume Up, Volume Down, Mute. Menu and navigation keys use the keyboard report.
-- Pairing: LE Secure Connections with bonding. Pairing mode is explicit and times out (target 120 s) or ends on first successful pairing. Normal operation only reconnects to a bonded host (advertiser filtering); advertising stays off when no host is bonded and pairing is not active.
-- Forget host: delete all local bonds and stop reconnecting.
-- Every key press produces a matching release. On disconnect, pairing loss, or error, all held keys are released first.
+- Services: Generic Access, Device Information (0x180A), Battery (0x180F), HID (0x1812) with HID Information, Report Map, HID Control Point, Protocol Mode, and Report characteristics with Report Reference descriptors. Boot keyboard characteristics are also present.
+- Report ID 1: keyboard input, 9 bytes over GATT (report ID, modifier, reserved, up to 6 key codes), plus keyboard output report (LED state, not used yet).
+- Report ID 2: consumer control input, 3 bytes over GATT (report ID, 16-bit little-endian usage). Usages used: Play/Pause `0x00CD`, Mute `0x00E2`, Volume Up `0x00E9`, Volume Down `0x00EA`, Rewind `0x00B4`, Fast Forward `0x00B3`.
+- Pairing: LE Secure Connections with bonding, Just Works (NoInputOutput), no passkey or MITM. Pairing mode is explicit, times out after 120 s, and ends on the first successful encrypted connection. It starts automatically at first boot with no bonds and can be restarted with Fn+B. Normal operation only reconnects to a bonded host (advertiser whitelist); advertising stays off when no host is bonded and pairing is not active.
+- Forget host: Fn+F deletes all local bonds and whitelist entries, disconnects the host, and stops reconnecting.
+- Every key press produces a matching release. Remote mode sends one tap per press (press, then release after 18 ms); repeatable actions send taps while held. Before a mode switch, pairing start, forget, or display wake, all held keys are released. On disconnect the link is already gone, so the firmware clears local key state.
 - Manual physical key presses only. No automated keystroke injection or scripted payloads.
-- Configurable key repeat and debounce.
+- Configurable key repeat and debounce in `lib/mattflix_core/src/input_engine.cpp` (defaults: 12 ms debounce, 12 ms release, 450 ms repeat delay, 120 ms repeat interval).
+- Endpoint behavior assumed by the firmware: a standard BlueZ keyboard/consumer HID device. If a host uses HID boot protocol, verify boot input notifications on hardware.
 
-## 9. Proposed default key mapping (remote-control mode)
+## 9. Default key mapping (remote-control mode)
 
-| Key | Action |
-| --- | --- |
-| 0-9 | Direct numeric channel entry |
-| W / S | Channel up / down |
-| A / D | Navigate left / right |
-| Enter | Select |
-| Space | Play/pause |
-| G | Guide |
-| H | Midnight Home |
-| L | Last channel |
-| R | Start Over |
-| V | Go Live |
-| C | Cast menu |
-| F | Favorites |
-| M | Mute |
-| + / - | Volume up / down |
-| Esc | Back |
-| T | Playback destination |
-| / | Search |
+| Key | Action | HID output |
+| --- | --- | --- |
+| 0-9 | Direct numeric channel entry | Digit keys |
+| W / S | Channel up / down | W / S |
+| A / D | Navigate left / right | A / D |
+| Enter | Select | Enter |
+| Backspace | Back (alias; the ADV has no Esc key) | Esc |
+| Space | Play/pause | Consumer Play/Pause |
+| G | Guide | G |
+| H | Midnight Home | H |
+| L | Last channel | L |
+| R | Start Over | R |
+| V | Go Live | V |
+| C | Cast menu | C |
+| F | Favorites | F |
+| M | Mute | Consumer Mute |
+| + / - | Volume up / down | Consumer Volume Up / Down |
+| Esc (mapped, no physical key) | Back | Esc |
+| T | Playback destination | T |
+| / | Search | / |
 
-Rewind, Fast-forward, Exit, Playback destination navigation, and rewind/fast-forward keys are defined as actions but have no default key yet. Confirm all mappings against the real MattFlix shortcuts before release. The single source of truth is `lib/mattflix_core/src/keymap.cpp`, covered by `test/test_core/test_main.cpp`.
+Device controls (all modes, while Fn is held): Fn+B starts the pairing window, Fn+M toggles Remote and Keyboard mode, Fn+F forgets paired hosts.
+
+Keyboard mode forwards printable ASCII, Enter, Backspace, and Space as keyboard HID reports, with Shift for uppercase and shifted symbols. It does not forward Ctrl, Alt, Tab, arrow keys, or Fn combinations.
+
+Rewind, Fast-forward, Exit, navigation up/down, and Playback destination navigation are defined as actions and HID outputs, but have no default physical key yet. Confirm all mappings against the real MattFlix shortcuts before release. The single sources of truth are `lib/mattflix_core/src/keymap.cpp` and `lib/mattflix_core/src/hid.cpp`, covered by `test/test_core/test_main.cpp`.
 
 ## 10. Mock fixtures and tests (Milestone 3)
 
-Before a live backend is required, `test/fixtures/` will hold JSON fixtures for every endpoint: normal responses, empty results, unavailable data (`null` progress), malformed JSON, error bodies, and revoked-device responses. Host tests will exercise the protocol client against these fixtures. Integration tests against the live MattFlix API happen only after the backend work in INTEGRATION-HANDOFF.md is done.
+Before a live backend is required, `test/fixtures/` will hold JSON fixtures for every endpoint: normal responses, empty results, unavailable data (`null` progress), malformed JSON, error bodies, and revoked-device responses. Host tests will exercise the protocol client against these fixtures. Integration tests against the live MattFlix API happen only after the backend work in MATTFLIX-APP-CONTRACT.md section 2 is done.

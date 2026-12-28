@@ -5,6 +5,7 @@ Read this file and CHATGPT-HANDOFF-LATEST.md before any change. Update CHATGPT-H
 ## Scope and boundaries
 
 - This repository contains MattFlix Remote firmware for the M5Stack Cardputer ADV only.
+- The main MattFlix application is a separate repository and is out of scope. Do not add backend API code, Settings wizard code, Linux evdev input handling, or Logitech Spotlight/G60S Pro support here. The separate contract and handoff are in MATTFLIX-APP-CONTRACT.md.
 - Do not modify the main MattFlix repository, the R510 server, or Kali services from this repository.
 - Do not flash, erase, or write the SD card of a physical Cardputer without explicit user approval. Back up the existing firmware first.
 - Preserve the existing firmware and launcher on the device (FiberScout and others). Ask before writing anything.
@@ -30,13 +31,15 @@ Read this file and CHATGPT-HANDOFF-LATEST.md before any change. Update CHATGPT-H
 
 ## Architecture rules
 
-- `lib/mattflix_core` holds platform-independent C++: actions, key maps, protocol models, state machines. It must compile in the `native` environment and be covered by tests in `test/test_core/`.
+- `lib/mattflix_core` holds platform-independent C++: actions, labels, key maps, HID usage mapping, input debounce/repeat engine, battery fallback, protocol models, state machines. It must compile in the `native` environment and be covered by tests in `test/test_core/`.
 - Hardware code stays in `src/` as thin adapters around M5Cardputer, M5Unified, M5GFX, NimBLE, and HTTP.
 - One non-blocking loop. Do not block with long delays. Keyboard events arrive through the GPIO 11 interrupt, so `M5Cardputer.update()` must run often.
 - BLE: NimBLE-Arduino (pinned). Advertised name "MattFlix Remote". Manual physical key presses only; no automated keystroke injection or scripted payloads. Always send key release events, including on disconnect, error, and shutdown.
+- Pairing is explicit with a timeout. Advertising stops when connected, when no host is bonded and pairing is not active, and after forgetting a host.
+- The Cardputer ADV keyboard has no Esc key. Backspace is an alias for Back. Device controls use Fn combinations (Fn+B pairing, Fn+M mode, Fn+F forget).
 - Network: only the protocol in PROTOCOL.md. Credentials live in NVS and never in source or logs. The API stays on the local network.
 - UI: MattFlix Midnight. Black background, amber #FFBD59, white primary text, gray secondary text, green connected, red error. No invented program data: show only confirmed backend data or mark it unavailable. Avoid continuous redraws and high-frequency polling.
-- Keep the action list and key map in sync with PROTOCOL.md and the docs.
+- Keep the action list and key map in sync with PROTOCOL.md, MATTFLIX-APP-CONTRACT.md, and the docs.
 
 ## Verification and honesty
 

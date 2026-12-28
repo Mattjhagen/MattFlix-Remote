@@ -96,6 +96,14 @@ Do not use original-Cardputer keyboard scanning code on the ADV.
 
 The M5Stack PlatformIO profile uses `platform = espressif32@6.7.0` and `board = esp32-s3-devkitc-1` with `ESP32S3`, `ARDUINO_USB_CDC_ON_BOOT=1`, and `ARDUINO_USB_MODE=1`. M5Stack's Arduino pages also require board manager >= 3.2.2 and current library versions (M5Cardputer >= 1.1.0/1.1.1, M5Unified >= 0.2.8, M5GFX >= 0.2.10/0.3.0). This project uses `espressif32@8.0.0` (Arduino-ESP32 3.3.12) so the pinned current libraries and NimBLE-Arduino 2.6.1 work. Recheck the profile if M5Stack publishes an updated snippet.
 
+## Firmware initialization notes (0.2.0, not hardware-tested)
+
+- `M5Cardputer.begin(cfg, true)` initializes the board, display, power/ADC, and the TCA8418 keyboard. The IMU, microphone, and speaker are disabled in the config until later milestones, which shortens startup and keeps idle peripherals off.
+- Display rotation is 1 (240 x 135 landscape). Brightness is 180 normally, 35 when dimmed, 0 when the screen is off.
+- Battery uses `M5.Power.getBatteryLevel()` with a voltage fallback from `M5.Power.getBatteryVoltage()`; charging uses `M5.Power.isCharging()`.
+- BLE uses the internal antenna and +3 dBm transmit power. No external RF hardware is used.
+- No raw GPIO code is used outside the M5 libraries. The G11 keyboard interrupt stays owned by the M5Cardputer keyboard reader.
+
 ## Backup and flashing procedure (future, only with user approval)
 
 Milestone 0 did **not** connect to or flash the device and did **not** back up firmware (no Cardputer was on USB).

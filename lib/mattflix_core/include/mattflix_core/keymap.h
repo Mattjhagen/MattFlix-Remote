@@ -8,6 +8,8 @@ namespace mattflix {
 
 // ASCII key codes used by the keyboard layer.
 inline constexpr uint8_t kKeyNone = 0x00;
+inline constexpr uint8_t kKeyBackspace = 0x08;
+inline constexpr uint8_t kKeyTab = 0x09;
 inline constexpr uint8_t kKeyEnter = 0x0D;
 inline constexpr uint8_t kKeyEsc = 0x1B;
 inline constexpr uint8_t kKeySpace = 0x20;

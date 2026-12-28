@@ -34,6 +34,7 @@ RemoteAction defaultRemoteActionForKey(uint8_t asciiKey) {
     case 'f': return RemoteAction::Favorites;
     case 'm': return RemoteAction::Mute;
     case kKeyEsc: return RemoteAction::Back;
+    case kKeyBackspace: return RemoteAction::Back;
     case 't': return RemoteAction::PlaybackDestination;
     default: return RemoteAction::None;
   }

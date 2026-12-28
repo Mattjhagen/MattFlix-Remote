@@ -49,4 +49,7 @@ enum class RemoteAction : uint8_t {
 // Stable lower-case identifier for logs, protocol payloads, and tests.
 const char* toString(RemoteAction action);
 
+// Short human-readable label for the display.
+const char* displayName(RemoteAction action);
+
 }  // namespace mattflix

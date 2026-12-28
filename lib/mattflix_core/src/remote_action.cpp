@@ -44,4 +44,46 @@ const char* toString(RemoteAction action) {
   return "unknown";
 }
 
+const char* displayName(RemoteAction action) {
+  switch (action) {
+    case RemoteAction::None: return "Ready";
+    case RemoteAction::Digit0: return "Channel 0";
+    case RemoteAction::Digit1: return "Channel 1";
+    case RemoteAction::Digit2: return "Channel 2";
+    case RemoteAction::Digit3: return "Channel 3";
+    case RemoteAction::Digit4: return "Channel 4";
+    case RemoteAction::Digit5: return "Channel 5";
+    case RemoteAction::Digit6: return "Channel 6";
+    case RemoteAction::Digit7: return "Channel 7";
+    case RemoteAction::Digit8: return "Channel 8";
+    case RemoteAction::Digit9: return "Channel 9";
+    case RemoteAction::ChannelUp: return "Channel Up";
+    case RemoteAction::ChannelDown: return "Channel Down";
+    case RemoteAction::NavUp: return "Up";
+    case RemoteAction::NavDown: return "Down";
+    case RemoteAction::NavLeft: return "Left";
+    case RemoteAction::NavRight: return "Right";
+    case RemoteAction::Select: return "Select";
+    case RemoteAction::Back: return "Back";
+    case RemoteAction::Exit: return "Exit";
+    case RemoteAction::PlayPause: return "Play / Pause";
+    case RemoteAction::Rewind: return "Rewind";
+    case RemoteAction::FastForward: return "Fast Forward";
+    case RemoteAction::Guide: return "Guide";
+    case RemoteAction::Home: return "Home";
+    case RemoteAction::LastChannel: return "Last Channel";
+    case RemoteAction::StartOver: return "Start Over";
+    case RemoteAction::GoLive: return "Go Live";
+    case RemoteAction::Cast: return "Cast";
+    case RemoteAction::Favorites: return "Favorites";
+    case RemoteAction::Search: return "Search";
+    case RemoteAction::VolumeUp: return "Volume Up";
+    case RemoteAction::VolumeDown: return "Volume Down";
+    case RemoteAction::Mute: return "Mute";
+    case RemoteAction::PlaybackDestination: return "Playback Dest";
+    case RemoteAction::Count: break;
+  }
+  return "Unknown";
+}
+
 }  // namespace mattflix

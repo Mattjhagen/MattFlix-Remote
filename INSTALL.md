@@ -2,7 +2,7 @@
 
 Applies to firmware **0.2.0** for the **M5Stack Cardputer ADV**.
 
-**Status:** software build and host tests pass. No hardware test was done. Nothing was flashed.
+**Status:** software build and host tests pass. Full 8 MB backup taken and verified on 2026-12-28 (stored outside Git). Device partition table matches upstream. No hardware test was done. Nothing was flashed.
 
 ## Release files
 
@@ -54,7 +54,7 @@ Read-only verification of the installed image and upstream source is in [DUALBOO
 
 ### Status of the device check
 
-On 2026-12-28 no serial port was present (`/dev/cu.usbmodem1101` did not exist). The full 8 MB backup and the device partition-table comparison have **not** been done. Connect the Cardputer in download mode to continue.
+On 2026-12-28 the full 8 MB backup was taken from `/dev/cu.usbmodem1101` and verified: 8,388,608 bytes, SHA-256 `c5c681cb11ec5dc62d912c8d4e99a0ccec0fcfd3637c0041c61abeb87eba1377`. It is stored outside Git at `~/Developer/MattFlix-Remote-Backups/`. The device table matches the upstream table exactly. Flipper and Bruce regions match the upstream prebuilt image; only NVS, otadata, and spiffs hold user data. See `DUALBOOT-INVESTIGATION.md`. No write was done.
 
 ### Procedure before any write (not done yet)
 

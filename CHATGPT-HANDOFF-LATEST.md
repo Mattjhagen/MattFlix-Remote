@@ -38,6 +38,15 @@ Git: `develop` is pushed to `origin/develop` (Milestones 1-2 at `b912033`, scope
 - `INSTALL.md` — release file, Bluetooth pairing instructions for Kali/BlueZ, safe-install notes for Flipper/Bruce dual-boot, and the physical hardware acceptance checklist.
 - The image has **no bootloader, partition table, or NVS**. This project's default table (`app0` 0x10000, `app1` 0x340000, `spiffs` 0x670000) differs from the dual-boot table. Never flash `bootloader.bin`, `partitions.bin`, or a merged image to the user's device.
 
+## Device backup and Bruce integration investigation (2026-12-28, third pass)
+
+- `/dev/cu.usbmodem1101` was connected. `flash_id`: ESP32-S3 (QFN56) revision v0.2, embedded flash 8 MB (GD), crystal 40 MHz, detected 8 MB, quad (DIO).
+- Full 8 MB read-only backup saved outside Git: `~/Developer/MattFlix-Remote-Backups/cardputer-adv-flash-20261228.bin` (8,388,608 bytes, SHA-256 `c5c681cb11ec5dc62d912c8d4e99a0ccec0fcfd3637c0041c61abeb87eba1377`, sidecar `.sha256` verified OK). Read took 941 s; exit 0. **No flash write, erase, repartition, NVS change, or SD change was done.**
+- Device partition table is byte-identical to the upstream table. Comparison with the downloaded merged image: bootloader, partition table, `phy_init`, `ota_0` (Flipper), `ota_1` (Bruce), and `storage` are identical. Only `nvs` (9,536 bytes), `otadata` (20 bytes, one written slot selection), and `spiffs` (59 bytes, 64 used) differ. Device `ota_1` equals upstream `prebuilt/bruce_ota_1.bin`.
+- Bruce integration prototype (temporary, outside this repo): current upstream Bruce 1.17 `2b6ba4d` with the dual-boot `ota_1` table builds to **4,500,432 bytes**, which is 371,664 bytes over the 4,128,768-byte slot. Adding a lightweight MattFlix mode (`BleKeyboard` reuse, BLE-menu entry, branded display, digits/arrows/select/back/home/guide/play-pause/rewind-FF/volume/mute/reconnect) compiles to **4,503,936 bytes** — a **+3,504-byte** delta. Rewind/Fast Forward need two unused consumer-report bits repurposed; this compiled with no size increase.
+- Fit: the feature fits in the installed prebuilt Bruce (4,104,032 in 4,128,768; 24,736 free) only if the custom build pins the same upstream source and library versions (delta 3,504 leaves about 21,232 bytes). Current upstream Bruce does not fit even without the feature; ~372 KB of optional code would need removal. `LITE_VERSION` is not usable because it removes the BLE keyboard. Details in `DUALBOOT-INVESTIGATION.md`.
+- Standalone MattFlix Remote 0.2.0 firmware is unchanged and remains a separate build target. No integration code was added to this repo. **Waiting for owner approval before any Bruce modification or flash.**
+
 ## Read-only dual-boot verification (2026-12-28, second pass)
 
 - Verified `develop` at `2ad8b96`, clean tree. `pio run -e cardputer-adv` — **SUCCESS** (RAM 40,224 / 327,680, flash 1,328,051 / 3,342,336). Release checksum check passes from `releases/v0.2.0/` (`shasum -a 256 -c SHA256SUMS`: OK); release binary is byte-identical to `.pio/build/cardputer-adv/firmware.bin`, SHA-256 `974b9afb36d9ff9a753d035b407965d73359fd6396bfb1790a8e33451bbaa3a9`.

@@ -42,9 +42,24 @@ Three full firmware images need 8.083 MB. The two application slots hold 6.938 M
 - Upstream disables OTA rollback in `sdkconfig.dualboot_8mb`. The last slot selection wins.
 - The `storage` partition is shared. Bruce keeps its settings in `spiffs` and `nvs`; Bluetooth bonds are in `nvs`.
 
-## Comparison with the physical device
+## Physical device inspection and backup (2026-12-28)
 
-Not done yet. No serial port is present now. `/dev/cu.usbmodem1101` from the earlier session does not exist. The device must be connected (download mode if needed) before the full 8 MB backup and partition-table read can run.
+- Port: `/dev/cu.usbmodem1101`. Chip: ESP32-S3 (QFN56) revision v0.2, embedded flash 8 MB (GD), crystal 40 MHz. Flash ID: manufacturer `0xC8`, device `0x4017`, detected size 8 MB. Flash type in eFuse: quad (DIO mode required).
+- Full 8 MB read-only backup, stored outside Git: `~/Developer/MattFlix-Remote-Backups/cardputer-adv-flash-20261228.bin`.
+- Size: **8,388,608 bytes**. SHA-256: `c5c681cb11ec5dc62d912c8d4e99a0ccec0fcfd3637c0041c61abeb87eba1377`. Sidecar checksum file `cardputer-adv-flash-20261228.bin.sha256`; `shasum -a 256 -c` passed.
+- Read command used: `esptool.py --chip esp32s3 --port /dev/cu.usbmodem1101 --baud 921600 read_flash 0 0x800000 <file>`. The read took 941 s and completed with exit 0. No write or erase was done.
+- Device partition table at `0x8000` is **byte-identical** to the upstream table in section above. Actual table: `nvs` 0x9000 0x4000; `otadata` 0xd000 0x2000; `phy_init` 0xf000 0x1000; `ota_0` 0x20000 0x300000; `ota_1` 0x320000 0x3f0000; `spiffs` 0x710000 0xc0000; `storage` 0x7d0000 0x30000.
+- Region comparison against the downloaded merged image (missing image tail treated as erased `0xFF`):
+  - Bootloader `0x0..0x8000`: identical.
+  - Partition table `0x8000..0x9000`: identical.
+  - `phy_init`: identical.
+  - `ota_0` (Flipper): identical to the merged image and to upstream prebuilt Flipper.
+  - `ota_1` (Bruce): identical to the merged image and to upstream `prebuilt/bruce_ota_1.bin`.
+  - `storage`: identical (erased).
+  - `nvs` `0x9000..0xd000`: differs in 9,536 bytes (device settings and Bluetooth bonds).
+  - `otadata` `0xd000..0xf000`: differs in 20 bytes (one written slot selection from on-device switching).
+  - `spiffs` `0x710000..0x7d0000`: differs in 59 bytes, 64 bytes used (Bruce LittleFS data).
+- Conclusion: the installed Flipper and Bruce images and the partition table are exactly the upstream prebuilt dual-boot image. Differences are only user data in `nvs`, `otadata`, and `spiffs`.
 
 ## Safe alternatives
 
@@ -80,6 +95,47 @@ Not possible without changing the partition table or bootloader:
 4. Keep at least two copies outside Git (local and separate drive). Never commit the backup.
 5. If a future approved change replaces a slot: write only to that slot with `--flash_mode keep`, never `--erase-all`. Roll back by writing the same slot region from the backup, or the full 8 MB backup at `0x0`.
 
+## Bruce integration investigation (lightweight MattFlix remote mode)
+
+Goal: add MattFlix remote functions inside Bruce without replacing the standalone MattFlix Remote 0.2.0 firmware target.
+
+### What Bruce already provides
+
+- BLE HID: `lib/Bad_Usb_Lib/BleKeyboard` (NimBLE HID device with keyboard report ID 1 and consumer report ID 2, bonding, battery service). It is exposed through `hid_ble` and `ducky_typer`.
+- Menus: BLE menu already has `BLE Keyboard`, `Media Cmds`, `Presenter mode`, and `Bad BLE`.
+- Keyboard: Cardputer ADV keyboard is already read by `boards/m5stack-cardputer/interface.cpp` through the TCA8418, with Fn combinations and arrow codes.
+- Display: TFT_eSPI and the shared `tft`/`tftWidth`/`tftHeight` API are available for a MattFlix-branded screen.
+
+### Prototype measurement
+
+- Source used: Bruce `main` at commit `2b6ba4d` (tag 1.17, 2026-11-12), built with PlatformIO and the dual-boot `ota_1` partition table (slot 4,128,768 bytes), same DIO settings as upstream dual-boot.
+- Baseline Bruce build without the feature: **4,500,432 bytes**. This is 371,664 bytes larger than the 4,128,768-byte `ota_1` slot, and 396,400 bytes larger than the installed prebuilt Bruce (4,104,032 bytes). Current upstream Bruce does **not** fit the dual-boot slot by itself.
+- Prototype feature added: a new `MattFlix Remote` menu entry in the BLE menu and a small module that reuses `BleKeyboard`, keyboard input, and TFT drawing. Functions: digits 0–9, arrows (Fn combos), Enter, Backspace → Back, G → Guide, H → Home, Space → Play/Pause, `,` → Rewind, `.` → Fast Forward, `-`/`=` → Volume down/up, M → Mute, Fn+B → Bluetooth reconnect, Fn+Ok → exit. Display: black background, amber `#FFBD59`, white/gray, title "MattFlix Remote", tagline "Your television. Your world.", connection state, last action, and key legend.
+- Compiled size with feature: **4,503,936 bytes**. Feature delta: **+3,504 bytes** (0.078% of the slot; 3.6% of the installed prebuilt Bruce's 24,736 free bytes).
+- Rewind and Fast Forward: Bruce's `BleKeyboard` consumer report has 16 bits and did not include consumer usages `0xB4`/`0xB3`. The prototype repurposed two unused usages (WWW Home and My Computer) for Rewind and Fast Forward and added matching constants. It compiled with the same final size (the change fit in existing padding). This loses two unused media bits only.
+
+### Fit result
+
+- **Against the installed prebuilt Bruce (4,104,032 bytes in a 4,128,768-byte slot, 24,736 bytes free):** the +3,504-byte feature fits, leaving about 21,232 bytes free, **if** the custom build uses the same upstream Bruce source revision and library versions as the installed prebuilt image. No optional component removal is needed in that case.
+- **Against current upstream Bruce 1.17 (4,500,432 bytes):** it does **not** fit even before the feature. About 372 KB of code would need to be removed (plus room for the ~3.5 KB feature), or the partition table would need to change (not allowed). `LITE_VERSION` is not a usable path because it compiles out the BLE keyboard code that this mode reuses.
+- The prebuilt overlay image was built around 2026-09-09/10; exact upstream commit is not recorded. The overlay build script clones current `main`, so rebuilding today would produce a larger image that does not fit. Any custom Bruce build must pin the source and library versions.
+
+### Recommended architecture if approved
+
+1. Keep the standalone MattFlix Remote firmware unchanged in this repository.
+2. Fork/pin Bruce at the source revision matching the installed prebuilt `ota_1` image (or pin a known fitting revision).
+3. Add one small module and one BLE-menu entry as in the prototype. Reuse `BleKeyboard`; extend or repurpose consumer report bits for Rewind/Fast Forward. Keep the device name `MattFlix Remote` (15 characters, fits the library's 15-character limit).
+4. Build with the dual-boot partition table, DIO mode, `ota_1` target. Check final `.bin` size is at most 4,128,768 bytes.
+5. Snapshots before any future write: this repo's 0.2.0 standalone target stays separate; the current 8 MB backup stays outside Git.
+6. Flash only after explicit approval: write only `0x320000` with the new app-only image and `--flash_mode keep`, never `--erase-all`. Roll back by restoring `0x320000` length `0x3f0000` from the 8 MB backup (or the full backup).
+
+### Risks and open points
+
+- Hardware behavior of the Bruce mode is not tested: pairing, reconnect, bonded-host reconnect, display layout, key repeat, and coexistence with Bruce's BLE stack.
+- `BleKeyboard` reuses NimBLE; only one BLE owner can run at a time. The mode must fully stop BLE on exit. The existing `ducky_typer` cleanup path is the model.
+- NVS holds Bluetooth bonds shared with Flipper/Bruce; do not erase NVS.
+- Reconnect in the prototype restarts the HID device and advertising; the host must reconnect. Bond persistence needs a hardware test.
+
 ## Current recommendation
 
-Keep the device as is. Flipper and Bruce stay untouched. Use a second Cardputer ADV for MattFlix Remote testing, or use a slot-replacement plan only with explicit approval and a verified full backup. No software-only integration exists that keeps both firmwares, the partition table, and the bootloader unchanged.
+Keep the device as is. Flipper and Bruce stay untouched. Use a second Cardputer ADV for MattFlix Remote testing, or use a slot-replacement plan only with explicit approval and a verified full backup. A lightweight MattFlix mode inside Bruce is technically feasible on the installed prebuilt Bruce base, but it requires a size-pinned custom Bruce build and replacing the `ota_1` slot; no change is safe without owner approval and a final size check.

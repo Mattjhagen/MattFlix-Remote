@@ -38,6 +38,14 @@ Git: `develop` is pushed to `origin/develop` (Milestones 1-2 at `b912033`, scope
 - `INSTALL.md` — release file, Bluetooth pairing instructions for Kali/BlueZ, safe-install notes for Flipper/Bruce dual-boot, and the physical hardware acceptance checklist.
 - The image has **no bootloader, partition table, or NVS**. This project's default table (`app0` 0x10000, `app1` 0x340000, `spiffs` 0x670000) differs from the dual-boot table. Never flash `bootloader.bin`, `partitions.bin`, or a merged image to the user's device.
 
+## Bruce integration work (2026-12-29, recovery audit)
+
+- Branch `feature/bruce-mattflix` exists at `b42d519` (same as `develop`). It has untracked integration scaffold files under `integrations/bruce-mattflix/`: `mattflix_mode.h`, `mattflix_mode.cpp`, `partitions_dualboot_bruce.csv`. No tracked files were changed before the checkpoint commit; no stash; no reset or clean was used.
+- Full flash backup re-verified: `~/Developer/MattFlix-Remote-Backups/cardputer-adv-flash-20261228.bin` is 8,388,608 bytes and matches its `.sha256` file. No flash write has been done.
+- Temporary build trees preserved: `/tmp/bruce-pinned` (Bruce `fe07bd7`, pinned libraries, baseline build 4,145,744 bytes — over the 4,128,768-byte `ota_1` slot by 16,976 bytes); `/tmp/bruce-build` (Bruce 1.17 prototype). A checkout of the 27 August revision `600ac2921f` in `/tmp/bruce-cand` failed because local build-config edits would be overwritten. It was not forced. The same revision is now being tested in a separate git worktree `/tmp/bruce-cand600`.
+- Working hypothesis: the installed prebuilt Bruce (4,104,032 bytes) was built from an upstream revision before 28 August 2026 (it lacks the grid-layout strings "Menu Layout" and "Carousel"), while the 7 September `fe07bd7` source is about 41.7 KB larger. Baseline builds with matching library pins are in progress to find the exact fitting revision.
+- Next: identify the fitting pinned revision, build baseline and integrated MattFlix mode, verify size under 4,128,768, generate overlay patch and build script, test, commit milestones, push `feature/bruce-mattflix`.
+
 ## Device backup and Bruce integration investigation (2026-12-28, third pass)
 
 - `/dev/cu.usbmodem1101` was connected. `flash_id`: ESP32-S3 (QFN56) revision v0.2, embedded flash 8 MB (GD), crystal 40 MHz, detected 8 MB, quad (DIO).

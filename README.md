@@ -21,6 +21,15 @@ Repository: <https://github.com/Mattjhagen/MattFlix-Remote>
 
 Firmware 0.2.0 builds for the Cardputer ADV. It initializes the board, acts as a Bluetooth LE HID remote, maps the physical keyboard, shows the Midnight interface, pairs and reconnects, and reports battery status. **No firmware has been flashed to a device.** All hardware behavior is unverified. Release files are in `releases/v0.2.0/`; install, pairing, dual-boot safety, and acceptance steps are in [INSTALL.md](INSTALL.md).
 
+## Bruce firmware integration (development branch)
+
+Branch `feature/bruce-mattflix` adds a lightweight **MattFlix Remote** mode inside a pinned Bruce build for the Cardputer ADV Flipper/Bruce dual-boot `ota_1` slot. The standalone MattFlix Remote 0.2.0 firmware is unchanged.
+
+- Pinned upstream Bruce revision: `600ac2921f7b294a3337fc382dc0711e82d5de6f` (2026-08-27).
+- Baseline with pinned libraries: 4,107,140 bytes. Integrated with MattFlix mode: 4,111,872 bytes in the 4,128,768-byte `ota_1` slot (16,896 bytes free).
+- Build script, overlay patch, feature list, HID contract for Kali, and install/rollback commands: [integrations/bruce-mattflix/README.md](integrations/bruce-mattflix/README.md).
+- **Nothing is flashed.** The project waits for owner review of the final size, compatibility findings, and rollback steps.
+
 ## What the firmware does now
 
 - Initializes the Cardputer ADV through M5Cardputer/M5Unified, with the IMU, microphone, and speaker disabled until needed.
@@ -100,6 +109,7 @@ DEVELOPMENT-ROADMAP.md      Milestones and status
 INSTALL.md                  Release file, pairing, dual-boot safety, hardware acceptance checklist
 DUALBOOT-INVESTIGATION.md   Verified Flipper/Bruce dual-boot layout, space proof, integration options
 CHATGPT-HANDOFF-LATEST.md   Current handoff state
+integrations/bruce-mattflix/ Bruce overlay: pinned source, MattFlix mode module, patch, build script, HID contract
 releases/v0.2.0/            Versioned firmware binary and SHA-256 checksum
 AGENTS.md                   Rules for contributors and coding agents
 lib/mattflix_core/          Platform-independent logic and host tests support
@@ -139,7 +149,8 @@ The main MattFlix application is a separate repository. Work there includes the 
 ## Documents
 
 - [INSTALL.md](INSTALL.md) — release file and checksum, Bluetooth pairing, safe install beside Flipper/Bruce dual-boot, hardware acceptance checklist
-- [DUALBOOT-INVESTIGATION.md](DUALBOOT-INVESTIGATION.md) — verified dual-boot image layout, upstream switch mechanism, space limits, safe integration options and recovery plan
+- [DUALBOOT-INVESTIGATION.md](DUALBOOT-INVESTIGATION.md) — verified dual-boot image layout, upstream switch mechanism, space limits, safe integration options, pinned integration result, and recovery plan
+- [integrations/bruce-mattflix/README.md](integrations/bruce-mattflix/README.md) — pinned Bruce MattFlix mode, build script, size validation, key/HID contract for Kali, install and rollback commands
 - [HARDWARE.md](HARDWARE.md) — verified Cardputer ADV facts, pin map, constraints, backup procedure
 - [PROTOCOL.md](PROTOCOL.md) — draft versioned network protocol, pairing, endpoints, error model, BLE HID profile
 - [MATTFLIX-APP-CONTRACT.md](MATTFLIX-APP-CONTRACT.md) — separate contract for the main MattFlix application

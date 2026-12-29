@@ -42,7 +42,7 @@ Why this revision:
 The feature adds about 4.2 KB. The integrated image fits with 16,896 bytes of
 headroom. Build output SHA-256 (2026-12-29):
 
-`72303a0dab8cae713d025ae620f8618f0366e6c1f1bc5f3df7cadcde6abe4fc9`
+`1af542806a2234962bacdf9672d1d726aa03a6f85cf4e9f1b5fe6578a98c1797`
 
 The built `partitions.bin` (3,072 bytes) is byte-identical to bytes
 `0x8000..0x8c00` of the verified device backup. Application image header is
@@ -127,6 +127,13 @@ applies `patches/0001-bruce-mattflix-mode.patch`, copies this module and the
 dual-boot partition CSV, builds `m5stack-cardputer`, checks the slot size, and
 writes the app-only image and checksum to `dist/` (ignored by Git). It refuses
 to reuse a dirty work directory. Use a new `BRUCE_WORK_DIR` to rebuild.
+
+The clean-checkout script build was verified on 2026-12-29: it exited 0 and
+produced 4,111,872 bytes with 16,896 bytes free (SHA-256
+`1af542806a2234962bacdf9672d1d726aa03a6f85cf4e9f1b5fe6578a98c1797`). A second
+build from a different directory gave the same size and a different hash
+because Arduino build metadata differs; use the saved artifact and its
+sidecar checksum.
 
 Patch contents:
 

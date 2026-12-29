@@ -136,6 +136,15 @@ Goal: add MattFlix remote functions inside Bruce without replacing the standalon
 - NVS holds Bluetooth bonds shared with Flipper/Bruce; do not erase NVS.
 - Reconnect in the prototype restarts the HID device and advertising; the host must reconnect. Bond persistence needs a hardware test.
 
+## Implemented pinned integration (2026-12-29, not flashed)
+
+- Branch `feature/bruce-mattflix` adds `integrations/bruce-mattflix/`: a MattFlix Remote mode inside Bruce, a per-instance HID report map (Bruce's default mapping stays unchanged), an overlay patch, a clean-checkout build script, and a copy of the dual-boot partition CSV.
+- Pinned source: upstream Bruce commit `600ac2921f7b294a3337fc382dc0711e82d5de6f` (2026-08-27, "ble"). The installed prebuilt image lacks features from later August/September commits, and this is the last commit before them. Its baseline build with pinned libraries is 4,107,140 bytes (fits the 4,128,768-byte slot); the 7 September `fe07bd7` baseline is 4,145,744 bytes and does not fit. The upstream prebuilt does not record an exact source commit, so this is the closest verified fitting source, not a bit-identical match.
+- Integrated build size: **4,111,872 bytes** in the 4,128,768-byte `ota_1` slot, leaving **16,896 bytes** free. Baseline `firmware.bin`: 4,107,680 bytes; feature delta about 4.2 KB.
+- Built `partitions.bin` is byte-identical to the device backup at `0x8000`. The app-only firmware is DIO, 8 MB, and fits `ota_1`. Build output for review: `~/Developer/MattFlix-Remote-Builds/bruce-mattflix-600ac292-20261229.bin` (SHA-256 `1af542806a2234962bacdf9672d1d726aa03a6f85cf4e9f1b5fe6578a98c1797`).
+- Full 8 MB backup re-verified (SHA-256 matches sidecar). No flash write, erase, repartition, NVS change, or SD change was done. Bootloader, partition table, Flipper slot, OTA metadata, and shared NVS are untouched.
+- Feature controls, features, exact install/rollback commands, and the keyboard/HID contract for Kali are in `integrations/bruce-mattflix/README.md` and `INSTALL.md`. Hardware behavior is still untested. Do not flash without separate owner approval.
+
 ## Current recommendation
 
-Keep the device as is. Flipper and Bruce stay untouched. Use a second Cardputer ADV for MattFlix Remote testing, or use a slot-replacement plan only with explicit approval and a verified full backup. A lightweight MattFlix mode inside Bruce is technically feasible on the installed prebuilt Bruce base, but it requires a size-pinned custom Bruce build and replacing the `ota_1` slot; no change is safe without owner approval and a final size check.
+Keep the device as is until the owner reviews the integrated build, compatibility findings, and rollback steps. Flipper and Bruce stay untouched. Use a second Cardputer ADV for MattFlix Remote testing, or use a slot-replacement plan only with explicit approval and a verified full backup. The pinned MattFlix mode inside Bruce is built and fits `ota_1`; installing it means replacing the `ota_1` slot (`0x320000`) with the app-only image and keeping the verified backup ready for rollback.

@@ -104,6 +104,70 @@ On 2026-12-28 the full 8 MB backup was taken from `/dev/cu.usbmodem1101` and ver
 
    Check the dual-boot package's own restore steps for the boot-switch action.
 
+## MattFlix Remote mode inside Bruce (development, not flashed)
+
+Branch `feature/bruce-mattflix` adds a lightweight MattFlix Remote mode to a pinned Bruce build. The standalone MattFlix Remote 0.2.0 firmware above is unchanged. Files and full details: [integrations/bruce-mattflix/README.md](integrations/bruce-mattflix/README.md).
+
+| Item | Value |
+| --- | --- |
+| Upstream Bruce source | `600ac2921f7b294a3337fc382dc0711e82d5de6f` (2026-08-27), closest verified fitting revision |
+| Build with MattFlix mode | `PIO_BIN=/tmp/pio-venv/bin/pio ./integrations/bruce-mattflix/build.sh` |
+| Review candidate image | `~/Developer/MattFlix-Remote-Builds/bruce-mattflix-600ac292-20261229.bin` (built 2026-12-29) |
+| Image size / slot | 4,111,872 bytes in `ota_1` (4,128,768 bytes); 16,896 bytes free |
+| Image SHA-256 | `1af542806a2234962bacdf9672d1d726aa03a6f85cf4e9f1b5fe6578a98c1797` |
+| Baseline without mode | 4,107,140 bytes (fits; 21,628 bytes free) |
+| Backup | Full 8 MB backup verified, outside Git (see above) |
+
+Open **BLE → MattFlix Remote** in Bruce. **Fn+Ok** exits back to the Bruce menu. Keys: `0`-`9` channel, `W`/`S` channel up/down, `A`/`D` navigation, `Fn+; , . /` arrow keys, **OK** Select, **Backspace** Back, `G` Guide, `H` Home, `L` Last Channel, **Space** Play/Pause, `,` Rewind, `.` Fast Forward, `-`/`=` Volume down/up, `M` Mute, `R` Start Over, `V` Go Live, `Fn+B` reconnect. The screen shows Midnight branding, Bluetooth status, battery percentage, last action, and the key reference. For the HID report map and Kali `evtest` contract, see the integration README.
+
+### Exact install command (only after separate approval)
+
+This writes only the app image to `ota_1` at `0x320000`. It does not write the bootloader, partition table, `ota_0` (Flipper), `otadata`, NVS, SPIFFS, or storage. Replace `PORT` (`/dev/cu.usbmodem*` on macOS, `/dev/ttyACM*` on Kali).
+
+```sh
+shasum -a 256 -c ~/Developer/MattFlix-Remote-Builds/bruce-mattflix-600ac292-20261229.bin.sha256
+esptool.py --chip esp32s3 --port PORT --baud 460800 \
+  write_flash --flash_mode keep 0x320000 \
+  ~/Developer/MattFlix-Remote-Builds/bruce-mattflix-600ac292-20261229.bin
+```
+
+Never flash `Bruce-m5stack-cardputer.bin`, `firmware.factory.bin`, or any merged image: those contain bootloader and partition data at `0x0` and would overwrite the dual-boot layout.
+
+Verify the write by reading `ota_1` back:
+
+```sh
+esptool.py --chip esp32s3 --port PORT --baud 460800 \
+  read_flash 0x320000 0x3f0000 ota_1-readback.bin
+shasum -a 256 ota_1-readback.bin
+```
+
+(For comparison, the original device `ota_1` region from the backup has SHA-256 `fad9ae02ef01c61971d0ec6e0e99bfab4253271948a4104056471d076cb00048` — see rollback below.)
+
+### Exact rollback command (only after separate approval)
+
+Restore the original `ota_1` region from the verified backup. This leaves the bootloader, partition table, Flipper slot, OTA metadata, NVS, SPIFFS, and storage untouched.
+
+```sh
+# extract the original Bruce slot from the backup
+dd if=~/Developer/MattFlix-Remote-Backups/cardputer-adv-flash-20261228.bin \
+  of=ota_1-restore.bin bs=1 skip=$((0x320000)) count=$((0x3f0000))
+shasum -a 256 ota_1-restore.bin
+# expected: fad9ae02ef01c61971d0ec6e0e99bfab4253271948a4104056471d076cb00048
+
+esptool.py --chip esp32s3 --port PORT --baud 460800 \
+  write_flash --flash_mode keep 0x320000 ota_1-restore.bin
+```
+
+Last-resort full-chip restore (writes every region; use only if needed):
+
+```sh
+esptool.py --chip esp32s3 --port PORT --baud 460800 \
+  write_flash --flash_mode keep 0x0 \
+  ~/Developer/MattFlix-Remote-Backups/cardputer-adv-flash-20261228.bin
+```
+
+Do not use `erase_flash` or `--erase-all`. Do not flash NVS. No write was done for this development milestone.
+
 ## Bluetooth pairing instructions (Kali Linux / BlueZ)
 
 1. Wake the Cardputer with any key (the first wake key is consumed and does not send a command).
